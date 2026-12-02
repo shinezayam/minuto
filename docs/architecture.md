@@ -77,7 +77,8 @@ sequenceDiagram
 frontend түүнийг асууж харуулна.
 
 **Алдааны код** (`processing_error`, хэрэглэгчид харагдана): `NO_AUDIO`, `NO_SPEECH`, `ASR_FAILED`, `SUMMARY_FAILED`,
-`DISK_FULL`, `INTERNAL_ERROR`. Provider-ийн дэлгэрэнгүй текст зөвхөн логт.
+`DISK_FULL`, `INTERNAL_ERROR`, `AI_QUOTA_EXCEEDED` (provider дээрх манай кредит дууссан: дахин оролдохгүй, логт ERROR).
+Provider-ийн дэлгэрэнгүй текст зөвхөн логт.
 
 ## 04 Durable ажлын дараалал (`jobs.py`, migration 0004)
 

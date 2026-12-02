@@ -25,6 +25,10 @@ class ProviderError(Exception):
     """Гадны AI үйлчилгээ (ASR/LLM) алдаа буцаасан."""
 
 
+class QuotaExceeded(ProviderError):
+    """Provider дээрх манай эрх/кредит дууссан. Дахин оролдоод бүтэхгүй: оператор кредит нэмэх ёстой."""
+
+
 # Явцын мэдээлэл: (дууссан хэсэг, нийт хэсэг)
 ProgressCallback = Optional[Callable[[int, int], None]]
 
@@ -413,7 +417,10 @@ class ScribeASRProvider:
         except httpx.HTTPError as e:
             raise ProviderError(f"Scribe холболтын алдаа: {type(e).__name__}: {e}") from e
         if res.status_code != 200:
-            raise ProviderError(f"Scribe HTTP {res.status_code}: {res.text[:300]}")
+            msg = f"Scribe HTTP {res.status_code}: {res.text[:300]}"
+            if "quota_exceeded" in res.text:  # ElevenLabs үүнийг HTTP 401-ээр буцаадаг
+                raise QuotaExceeded(msg)
+            raise ProviderError(msg)
         try:
             return res.json()
         except ValueError as e:

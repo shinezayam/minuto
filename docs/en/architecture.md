@@ -77,7 +77,8 @@ Progress is written to `meetings.processing_stage` (`transcribing` → `summariz
 the frontend polls it.
 
 **Error codes** (`processing_error`, shown to users): `NO_AUDIO`, `NO_SPEECH`, `ASR_FAILED`, `SUMMARY_FAILED`,
-`DISK_FULL`, `INTERNAL_ERROR`. Provider details go to the log only.
+`DISK_FULL`, `INTERNAL_ERROR`, `AI_QUOTA_EXCEEDED` (our credits at the provider ran out: not retried, logged as ERROR).
+Provider details go to the log only.
 
 ## 04 Durable job queue (`jobs.py`, migration 0004)
 

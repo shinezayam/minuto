@@ -15,7 +15,7 @@ from app.services import asr as asr_mod
 from app.services import llm as llm_mod
 from app.models.minutes import TranscriptSegment
 from app.services import meeting_store, vocabulary
-from app.services.asr import ProviderError
+from app.services.asr import ProviderError, QuotaExceeded
 from app.services import ai_usage, audio_store, jobs
 from app.services.audio_utils import find_meeting_audio
 from app.services.speakers import apply_speaker_map
@@ -101,6 +101,14 @@ async def _run(meeting_id: str, job=None) -> bool:
         logger.info("Meeting %s processed: %d segments", meeting_id, len(transcript))
         return True
 
+    except QuotaExceeded as e:
+        # Манай provider-ийн кредит дууссан: дахин оролдоод бүтэхгүй тул шууд зогсооно. Оператор кредит нэмэх ёстой
+        logger.error("Meeting %s AI_QUOTA_EXCEEDED: AI provider-ийн кредит дууссан, кредит нэмэх шаардлагатай: %s", meeting_id, e)
+        meeting_store.finish_processing(
+            meeting_id,
+            "AI_QUOTA_EXCEEDED: AI үйлчилгээний эрх дууссан тул боловсруулж чадсангүй. Админд мэдэгдэнэ үү.",
+        )
+        return False
     except (ProviderError, ValueError) as e:
         code = "SUMMARY_FAILED" if stage == "summarizing" else "ASR_FAILED"
         logger.warning("Meeting %s %s: %s", meeting_id, code, e)  # дэлгэрэнгүй (provider-ийн текст) зөвхөн лог руу

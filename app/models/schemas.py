@@ -110,7 +110,7 @@ class MeetingResponse(BaseModel):
     processing_stage: Optional[str] = None
     processing_done: int = 0
     processing_total: int = 0
-    # "CODE: тайлбар" хэлбэртэй (NO_AUDIO, NO_SPEECH, ASR_FAILED, SUMMARY_FAILED, INTERRUPTED, INTERNAL_ERROR)
+    # "CODE: тайлбар" хэлбэртэй (NO_AUDIO, NO_SPEECH, ASR_FAILED, AI_QUOTA_EXCEEDED, SUMMARY_FAILED, INTERRUPTED, INTERNAL_ERROR)
     processing_error: Optional[str] = None
     participants: List[str] = Field(default_factory=list)
     template_id: Optional[str] = None

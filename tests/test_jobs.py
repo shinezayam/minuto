@@ -110,6 +110,34 @@ async def test_non_provider_errors_are_not_retried(client, tmp_path, omni, monke
     assert _job_rows(mid)[0]["attempts"] == 1  # түр алдаа биш → дахин оролдоогүй
 
 
+async def test_provider_quota_exhausted_fails_once_with_its_own_code(client: AsyncClient, monkeypatch, caplog):
+    """ElevenLabs-ийн кредит дууссан (HTTP 401 quota_exceeded): дахин оролдохгүй, тусгай кодтой, логт ERROR."""
+    from tests.test_upload_protection import wav_bytes
+
+    monkeypatch.setattr(settings, "elevenlabs_api_key", "el")
+    monkeypatch.setattr(settings, "job_max_attempts", 3)
+    monkeypatch.setattr(asr_mod, "asr_provider", asr_mod.ScribeASRProvider())
+    calls: list = []
+
+    def handler(req: httpx.Request):
+        calls.append(1)
+        return httpx.Response(401, json={"detail": {"status": "quota_exceeded", "message": "You have 285 credits remaining"}})
+
+    _patch_httpx(monkeypatch, handler)
+    mid = (await client.post("/api/meetings", json={"title": "Т"})).json()["id"]
+    await client.post(f"/api/meetings/{mid}/upload", files={"file": ("a.wav", wav_bytes(), "audio/wav")})
+    with caplog.at_level("ERROR", logger="app.services.processing"):
+        await client.post(f"/api/meetings/{mid}/process")
+        await processing.wait_all()
+
+    m = (await client.get(f"/api/meetings/{mid}")).json()
+    assert m["status"] == "failed" and m["processing_error"].startswith("AI_QUOTA_EXCEEDED: ")
+    assert "285" not in m["processing_error"]  # provider-ийн дэлгэрэнгүй хэрэглэгчид гарахгүй
+    j = _job_rows(mid)[0]
+    assert j["state"] == "failed" and j["attempts"] == 1 and len(calls) == 1
+    assert any("AI_QUOTA_EXCEEDED" in r.getMessage() and "285" in r.getMessage() for r in caplog.records)
+
+
 async def test_double_process_creates_exactly_one_job(client: AsyncClient, tmp_path, monkeypatch):
     from tests.test_upload_protection import wav_bytes
 
